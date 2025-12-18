@@ -1,0 +1,173 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Letter Frequency Distribution Tool";
+}
+
+@section Scripts {
+    <script>
+         $(document).ready(function() {
+            function toggleSubmitButton() {
+                var text = $('#userInput').val();
+
+                if (text.trim().length > 0) {
+                    $('#btnSubmit').prop('disabled', false);
+                } else {
+                    $('#btnSubmit').prop('disabled', true);
+                }
+            }
+
+            function loadTable(letterFrequencyData) {
+                const letterToEmoji = { A: "🇦", B: "🇧", C: "🇨", D: "🇩", E: "🇪", F: "🇫", G: "🇬", H: "🇭", I: "🇮", J: "🇯", K: "🇰", L: "🇱", M: "🇲", N: "🇳", O: "🇴", P: "🇵", Q: "🇶", R: "🇷", S: "🇸", T: "🇹", U: "🇺", V: "🇻", W: "🇼", X: "🇽", Y: "🇾", Z: "🇿" };
+                const maxRowsPerSection = 7;
+                // This logic prevents a single columns from having empty rows at the bottom
+                // In the future I might add a calculation to determine the optimal way to distribute the total number of letters across multiple columns and rows
+                const rowsPerSection = letterFrequencyData.length > maxRowsPerSection ? maxRowsPerSection : letterFrequencyData.length;
+                const tableData = [];
+                const totalSections = Math.ceil(letterFrequencyData.length / rowsPerSection);
+
+                const emojiData = letterFrequencyData.map(item => ({
+                    letter: letterToEmoji[item.letter],
+                    count: item.count
+                }));
+
+                for (let r = 0; r < rowsPerSection; r++) {
+                    const row = [];
+
+                    for (let s = 0; s < totalSections; s++) {
+                        const idx = s * rowsPerSection + r;
+                        if (idx < emojiData.length) {
+                            row.push(emojiData[idx].letter, emojiData[idx].count);
+                        } else {
+                            row.push('', '');
+                        }
+                    }
+
+                    tableData.push(row);
+                }
+
+                if ($.fn.DataTable.isDataTable('#resultsTable')) {
+                    $('#resultsTable').DataTable().destroy();
+                }
+                $('#resultsTable tbody').empty();
+
+                $('#resultsTable').DataTable({
+                    data: tableData,
+                    columns: Object.keys(tableData[0]).map(key => ({ title: key, data: key, width: "50px" })),
+                    paging: false,
+                    searching: false,
+                    info: false,
+                    ordering: false,
+                    autoWidth: false
+                });
+            }
+
+            function loadChart(letterFrequencyData) {
+                const canvas = document.getElementById('letterPercentagePieChart');
+                const ctx = canvas.getContext('2d');
+
+                if (canvas._chartInstance) {
+                    canvas._chartInstance.destroy();
+                }
+
+                canvas._chartInstance = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: letterFrequencyData.map(item => item.letter),
+                        datasets: [{
+                            data: letterFrequencyData.map(item => item.percent),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { display: false },
+                                tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const label = context.chart.data.labels[context.dataIndex];
+                                        const value = context.dataset.data[context.dataIndex];
+                                        return `${label}: ${value}%`;
+                                    }
+                                }
+                            },
+                            datalabels: {
+                                color: '#fff',
+                                formatter: function(value, context) {
+                                    return context.chart.data.labels[context.dataIndex];
+                                },
+                                font: {
+                                    weight: 'bold',
+                                    size: 12
+                                },
+                                anchor: 'center',
+                                align: 'outside'
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+            }
+
+            function handleClick() {
+                const userInputtedText = $.trim($('#userInput').val());
+
+                 $.ajax({
+                    url: 'http://localhost:5062/api/LetterFrequency',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    dataType: 'json',
+                    data: JSON.stringify(userInputtedText),
+                    success: function(jsonData) {
+                        $('#resultsSection').removeClass('d-none');
+
+                        if (jsonData.length > 0) {
+                            loadTable(jsonData);
+                            loadChart(jsonData);
+
+                            $('#resultsTableContainer').removeClass('d-none');
+                            $('#errorContainer').addClass('d-none');
+                        } else {
+                            $('#resultsTableContainer').addClass('d-none');
+                            $('#errorContainer').removeClass('d-none');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error(xhr.responseText);
+                    }
+                });
+            }
+
+            $('#userInput').on('input', toggleSubmitButton);
+            $('#btnSubmit').on('click', handleClick);
+        });
+
+
+    </script>
+}
+
+<section>
+    <h3>Enter text in the box below and see the frequency distribution of the letters contained in that text.</h3>
+    <p>This feature currently only supports letters in the English alphabet.</p>
+    <textarea id="userInput" class="form-control w-100"  rows="8" placeholder="Enter your text here..."></textarea>
+    <button id="btnSubmit" class="btn btn-primary btn-lg mt-3" disabled>Submit</button>
+</section>
+
+<section id="resultsSection" class="mt-3 d-none">
+    <div id="resultsTableContainer" class="container d-none">
+        <div class="row">
+            <div class="col-md-6">
+                <h3>Letter Totals</h3>
+                <table id="resultsTable" class="table table-striped border border-dark"></table>
+            </div>
+            <div class="col-md-6" width="400" height="400">
+                <canvas id="letterPercentagePieChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div id="errorContainer" class="d-none">
+        <h4 id="errorMessage">There were no English letters found in the submitted text.</h4>
+    </div>
+</section>

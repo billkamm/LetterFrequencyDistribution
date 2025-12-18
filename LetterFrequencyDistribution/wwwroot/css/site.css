@@ -1,0 +1,52 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+
+.nav-link {
+    text-decoration: none;
+    transition: text-shadow 0.2s ease;
+}
+
+.nav-link:hover {
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+#resultsTable {
+    width: auto !important;
+}
+
+#resultsTable thead {
+    display: none;
+}
+
+#resultsTable td:nth-child(even) {
+    padding-right:25px;
+}
+
+#resultsTable td:nth-child(odd) {
+    padding-left: 25px;
+}
+
+#letterPercentagePieChart {
+    max-width: 400px;
+    max-height: 400px;
+}

@@ -1,0 +1,38 @@
+﻿@page
+@model LetterFrequencyDistribution.Pages.NotesModel
+@{
+    ViewData["Title"] = "Developer Notes";
+}
+
+<div>
+    <h3>Developer Notes</h3>
+    <ul>
+        <li>
+            I decided to normalize the string input to remove diacritics because I felt it was important to count certain accented characters that sometimes appear in English despite not actually being a part of English.  Examples being
+            café and jalapeño. I believe the expectation of a user would be that these characters would be counted as letters and not excluded or counted as different letters outside of A-Z.
+        </li>
+        <li>
+            If there were to be localized to languages outside of English considerations of what counts as its own unique letter
+            and what counts as accented letter would need to be considered. For example, in German ä, ö, and ü would be counted
+            as separate letters and not as a, o, and u, but in French é, è, ê, à, ù, î, ô, ï, ü, and ç would not be counted as separate letters.
+            French ligatures æ and œ would be counted as unique letters though in the mind of French speakers and not as separate a and e or o and e.
+        </li>
+        <li>
+            I considered adding a line graph for the distribution to show the effect Zipf's Law as it applies to letters, but the law does not apply as strongly to letters as it does to words.
+        </li>
+        <li>
+            Some future enhancements that came to mind while thinking about this project were to add the ability to load the text via a file upload or a URL
+            and to store past text in a database to be able to display a history of texts that analysis was run on. Another future enhancement might be to limit the maximum string
+            size since there is a working limit in .Net/C#.  The string's length can't be longer than Int32.MaxValue and give the size in memory of strings approaching that you would likely
+            run out of RAM before even hitting that, so you need a long running job that would chunk longer texts into pieces for processing.
+        </li>
+        <li>
+            Given more time I would like to clean up the UI a little more and add additional features such a toggle to show counts or perecentages in the grid and sorting to the grid.
+            I also wanted to add some loading spinners for the table and chart. I felt like a spent a ton of time on the UI already though getting the datatable and chartjs to format the way
+            I wanted and I wanted to get it submitted, so I left it in a functional state and focused more on the backend.
+        </li>
+        <li>
+            I decided to leave unused letters out of the json response instead of putting in letters with a count of 0
+        </li>
+    </ul>
+</div>

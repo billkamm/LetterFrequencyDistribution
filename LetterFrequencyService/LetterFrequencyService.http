@@ -1,0 +1,6 @@
+@LetterFrequencyService_HostAddress = http://localhost:5062
+
+POST {{LetterFrequencyService_HostAddress}}/api/letterfrequency/
+Accept: application/json
+
+###
