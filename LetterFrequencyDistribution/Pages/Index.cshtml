@@ -7,6 +7,8 @@
 @section Scripts {
     <script>
          $(document).ready(function() {
+            let letterFrequencyData;
+
             function toggleSubmitButton() {
                 var text = $('#userInput').val();
 
@@ -17,7 +19,7 @@
                 }
             }
 
-            function loadTable(letterFrequencyData) {
+            function loadTable() {
                 const letterToEmoji = { A: "🇦", B: "🇧", C: "🇨", D: "🇩", E: "🇪", F: "🇫", G: "🇬", H: "🇭", I: "🇮", J: "🇯", K: "🇰", L: "🇱", M: "🇲", N: "🇳", O: "🇴", P: "🇵", Q: "🇶", R: "🇷", S: "🇸", T: "🇹", U: "🇺", V: "🇻", W: "🇼", X: "🇽", Y: "🇾", Z: "🇿" };
                 const maxRowsPerSection = 7;
                 // This logic prevents a single columns from having empty rows at the bottom
@@ -28,22 +30,29 @@
 
                 const emojiData = letterFrequencyData.map(item => ({
                     letter: letterToEmoji[item.letter],
-                    count: item.count
+                    count: item.count,
+                    percent: item.percent
                 }));
 
-                for (let r = 0; r < rowsPerSection; r++) {
-                    const row = [];
+                const showCount = $('input[name=showCount]:checked').val() === 'count';
 
-                    for (let s = 0; s < totalSections; s++) {
-                        const idx = s * rowsPerSection + r;
+                for (let row = 0; row < rowsPerSection; row++) {
+                    const tableRow = [];
+
+                    for (let section = 0; section < totalSections; section++) {
+                        const idx = section * rowsPerSection + row;
+
                         if (idx < emojiData.length) {
-                            row.push(emojiData[idx].letter, emojiData[idx].count);
+                            const numberDisplay = showCount ? emojiData[idx].count : emojiData[idx].percent;
+                            const numberDisplayText = showCount ? numberDisplay : (numberDisplay + '%');
+
+                            tableRow.push(emojiData[idx].letter, numberDisplayText);
                         } else {
-                            row.push('', '');
+                            tableRow.push('', '');
                         }
                     }
 
-                    tableData.push(row);
+                    tableData.push(tableRow);
                 }
 
                 if ($.fn.DataTable.isDataTable('#resultsTable')) {
@@ -62,7 +71,7 @@
                 });
             }
 
-            function loadChart(letterFrequencyData) {
+            function loadChart() {
                 const canvas = document.getElementById('letterPercentagePieChart');
                 const ctx = canvas.getContext('2d');
 
@@ -124,12 +133,14 @@
                         $('#resultsSection').removeClass('d-none');
 
                         if (jsonData.length > 0) {
-                            loadTable(jsonData);
-                            loadChart(jsonData);
+                            letterFrequencyData = jsonData;
+                            loadTable();
+                            loadChart();
 
                             $('#resultsTableContainer').removeClass('d-none');
                             $('#errorContainer').addClass('d-none');
                         } else {
+                            letterFrequencyData = 0;
                             $('#resultsTableContainer').addClass('d-none');
                             $('#errorContainer').removeClass('d-none');
                         }
@@ -142,16 +153,15 @@
 
             $('#userInput').on('input', toggleSubmitButton);
             $('#btnSubmit').on('click', handleClick);
+            $('input[name=showCount]').on('change', loadTable);
         });
-
-
     </script>
 }
 
 <section>
     <h3>Enter text in the box below and see the frequency distribution of the letters contained in that text.</h3>
     <p>This feature currently only supports letters in the English alphabet.</p>
-    <textarea id="userInput" class="form-control w-100"  rows="8" placeholder="Enter your text here..."></textarea>
+    <textarea id="userInput" class="form-control w-100" rows="8" placeholder="Enter your text here..."></textarea>
     <button id="btnSubmit" class="btn btn-primary btn-lg mt-3" disabled>Submit</button>
 </section>
 
@@ -159,7 +169,13 @@
     <div id="resultsTableContainer" class="container d-none">
         <div class="row">
             <div class="col-md-6">
-                <h3>Letter Totals</h3>
+                <div>
+                    <h3>Letter Totals</h3>
+                    <input type="radio" id="radioCount" name="showCount" value="count" checked>
+                    <label for="radioCount">Count</label><br>
+                    <input type="radio" id="radioPercent" name="showCount" value="percent">
+                    <label for="radioPercent">Percentage</label><br>
+                </div>
                 <table id="resultsTable" class="table table-striped border border-dark"></table>
             </div>
             <div class="col-md-6" width="400" height="400">
